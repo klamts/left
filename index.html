@@ -1,0 +1,151 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .container { padding: 1.5rem 0; max-width: 680px; }
+  h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+  
+  .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .controls label { font-size: 13px; color: var(--color-text-secondary); }
+  .controls span { font-size: 15px; font-weight: 500; color: var(--color-text-primary); min-width: 24px; }
+  input[type=range] { width: 180px; }
+
+  .shelf-wrapper { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; }
+  
+  .shelf { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 120px; border-bottom: 6px solid #8B6914; background: #f5ede0; border-radius: 4px 4px 0 0; padding: 12px 16px 0; }
+  .shelf::after { content: ''; position: absolute; bottom: -10px; left: 0; right: 0; height: 4px; background: #6B4E11; border-radius: 0 0 4px 4px; }
+  
+  .book { display: flex; align-items: flex-end; justify-content: center; border-radius: 3px 3px 0 0; cursor: default; transition: transform 0.3s; position: relative; overflow: hidden; }
+  .book:hover { transform: translateY(-4px); }
+  .book span { font-size: 10px; font-weight: 500; writing-mode: vertical-rl; text-orientation: mixed; transform: rotate(180deg); padding: 6px 2px; opacity: 0.9; }
+  .book.taken { opacity: 0.22; filter: grayscale(0.6); }
+  .book.taken:hover { transform: none; }
+  
+  .legend { display: flex; gap: 16px; margin-top: 1rem; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+  .dot { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+  .grammar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+  .gram-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px; }
+  .gram-card.active { border-color: #1D9E75; border-width: 1.5px; }
+  .gram-tag { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; margin-bottom: 8px; }
+  .gram-card h3 { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 6px; }
+  .gram-card .example { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+  .gram-card .highlight { color: #0F6E56; font-weight: 500; }
+  
+  .sentence-box { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; }
+  .sentence-box h3 { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .sent { font-size: 14px; color: var(--color-text-primary); line-height: 1.8; padding: 6px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .sent:last-child { border-bottom: none; }
+  .num { display: inline-block; background: var(--color-background-secondary); border-radius: 50%; width: 22px; height: 22px; text-align: center; line-height: 22px; font-size: 11px; margin-right: 8px; color: var(--color-text-secondary); }
+  .sent .key { color: #0F6E56; font-weight: 500; }
+  .sent .count { color: #185FA5; font-weight: 500; }
+</style>
+
+<div class="container">
+  <h2>📚 Remaining / Left — Kệ sách minh họa</h2>
+  <p class="subtitle">Kéo thanh trượt để lấy bớt sách và xem cách dùng trong câu</p>
+
+  <div class="controls">
+    <label>Tổng sách:</label>
+    <input type="range" id="total" min="4" max="12" value="10" step="1">
+    <span id="total-out">10</span>
+    <label style="margin-left:8px">Đã lấy:</label>
+    <input type="range" id="taken" min="0" max="10" value="6" step="1">
+    <span id="taken-out">6</span>
+  </div>
+
+  <div class="shelf-wrapper">
+    <div class="shelf" id="shelf"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="dot" style="background:#1D9E75"></div> Còn lại (remaining)</div>
+      <div class="legend-item"><div class="dot" style="background:#ccc"></div> Đã lấy đi (taken)</div>
+    </div>
+  </div>
+
+  <div class="grammar-grid">
+    <div class="gram-card" id="c-remaining">
+      <div class="gram-tag" style="background:#E1F5EE;color:#0F6E56">Noun modifier</div>
+      <h3>remaining (adj)</h3>
+      <div class="example" id="ex-remaining">There are <span class="highlight">4 remaining</span> books on the shelf.</div>
+    </div>
+    <div class="gram-card" id="c-left">
+      <div class="gram-tag" style="background:#E6F1FB;color:#185FA5">Postpositive adj</div>
+      <h3>left (after noun)</h3>
+      <div class="example" id="ex-left">There are <span class="highlight">4 books left</span> on the shelf.</div>
+    </div>
+    <div class="gram-card" id="c-are-left">
+      <div class="gram-tag" style="background:#EEEDFE;color:#534AB7">Present passive</div>
+      <h3>are left</h3>
+      <div class="example" id="ex-are-left">Only <span class="highlight">4 books are left</span> on the shelf.</div>
+    </div>
+    <div class="gram-card" id="c-were-left">
+      <div class="gram-tag" style="background:#FAEEDA;color:#854F0B">Past passive</div>
+      <h3>were left / was left</h3>
+      <div class="example" id="ex-were-left">After class, <span class="highlight">4 books were left</span> on the shelf.</div>
+    </div>
+  </div>
+
+  <div class="sentence-box">
+    <h3>Ví dụ đầy đủ — <span id="remain-count" style="color:#1D9E75">4</span> cuốn còn lại</h3>
+    <div class="sent"><span class="num">1</span>There are <span class="count" id="s1-n">4</span> <span class="key">remaining</span> books on the shelf.</div>
+    <div class="sent"><span class="num">2</span>There are <span class="count" id="s2-n">4</span> books <span class="key">left</span> on the shelf.</div>
+    <div class="sent"><span class="num">3</span>Only <span class="count" id="s3-n">4</span> books <span class="key">are left</span> on the shelf.</div>
+    <div class="sent"><span class="num">4</span>After taking some, <span class="count" id="s4-n">4</span> books <span class="key">were left</span>.</div>
+    <div class="sent"><span class="num">5</span>Only 1 book <span class="key">was left</span> — khi chỉ còn 1 cuốn (singular).</div>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#1D9E75','#0F6E56','#5DCAA7','#378ADD','#185FA5','#534AB7','#D85A30','#993C1D','#B5A642','#7C6C2E','#C06060','#3B6D11'];
+const LABELS = ['Math','English','Science','History','Art','Music','Bio','Geo','Physics','Chem','IT','French'];
+
+function render() {
+  const total = parseInt(document.getElementById('total').value);
+  const takenMax = total;
+  const takenEl = document.getElementById('taken');
+  if (parseInt(takenEl.max) !== takenMax) takenEl.max = takenMax;
+  let taken = Math.min(parseInt(takenEl.value), total);
+  takenEl.value = taken;
+  const remaining = total - taken;
+
+  document.getElementById('total-out').textContent = total;
+  document.getElementById('taken-out').textContent = taken;
+  document.getElementById('remain-count').textContent = remaining;
+
+  const shelf = document.getElementById('shelf');
+  shelf.innerHTML = '';
+  
+  for (let i = 0; i < total; i++) {
+    const isTaken = i >= remaining;
+    const w = 28 + Math.floor(Math.random() * 0 + (i % 3) * 4);
+    const h = 70 + (i % 4) * 12;
+    const col = COLORS[i % COLORS.length];
+    const book = document.createElement('div');
+    book.className = 'book' + (isTaken ? ' taken' : '');
+    book.style.cssText = `width:${w}px;height:${h}px;background:${col};flex-shrink:0;`;
+    const label = document.createElement('span');
+    label.textContent = LABELS[i % LABELS.length];
+    label.style.color = '#fff';
+    book.appendChild(label);
+    shelf.appendChild(book);
+  }
+
+  const n = remaining;
+  const isOne = n === 1;
+  document.getElementById('s1-n').textContent = n;
+  document.getElementById('s2-n').textContent = n;
+  document.getElementById('s3-n').textContent = n;
+  document.getElementById('s4-n').textContent = n;
+
+  document.querySelectorAll('#ex-remaining .highlight')[0].textContent = `${n} remaining`;
+  document.querySelectorAll('#ex-left .highlight')[0].textContent = `${n} book${n!==1?'s':''} left`;
+  document.querySelectorAll('#ex-are-left .highlight')[0].textContent = `${n} book${n!==1?'s':''} are left`;
+  document.querySelectorAll('#ex-were-left .highlight')[0].textContent = `${n} book${n!==1?'s':''} were left`;
+}
+
+document.getElementById('total').addEventListener('input', render);
+document.getElementById('taken').addEventListener('input', render);
+render();
+</script>
